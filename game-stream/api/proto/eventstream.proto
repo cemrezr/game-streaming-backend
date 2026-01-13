@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package pulsestream.v1;
+
+option go_package = "pulsestream/api/gen/pulsestream/v1;pulsestreamv1";
+
+message Event {
+  string match_id = 1;
+
+  int64 timestamp_ms = 2;
+
+  int64 arrival_time_ms = 3;
+
+  bytes payload = 4;
+}
+
+message ClientMessage {
+  oneof payload {
+    SubscribeRequest   subscribe   = 1;
+    UnsubscribeRequest unsubscribe = 2;
+    ReplayRequest      replay      = 3;
+  }
+}
+
+message SubscribeRequest {
+  repeated string match_ids = 1;
+}
+
+message UnsubscribeRequest {
+  repeated string match_ids = 1;
+}
+
+message ReplayRequest {
+  string match_id = 1;
+  int64 from_timestamp_ms = 2;
+  int64 to_timestamp_ms = 3;
+}
+
+message ServerMessage {
+  oneof payload {
+    EventMessage event = 1;
+    Ack          ack   = 2;
+    Error        error = 3;
+  }
+}
+
+message EventMessage {
+  Event event = 1;
+
+  enum Source {
+    SOURCE_UNSPECIFIED = 0;
+    SOURCE_REALTIME    = 1;
+    SOURCE_REPLAY      = 2;
+  }
+
+  Source source = 2;
+}
+
+message Ack {
+  string message = 1;
+}
+
+message Error {
+  string code = 1;
+  string message = 2;
+}
+
+service EventStream {
+  rpc StreamEvents(stream ClientMessage) returns (stream ServerMessage);
+}
